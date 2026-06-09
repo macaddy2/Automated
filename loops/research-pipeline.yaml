@@ -1,0 +1,53 @@
+name: research-pipeline
+description: Research -> draft -> review -> output, advancing one stage per tick.
+
+goal: |
+  Produce a well-structured, accurately cited research deliverable answering the configured
+  question. Work the stages in order (gather, extract, verify, draft, review) using the
+  research-synthesis skill, persisting output to research/output.md. Do not fabricate sources.
+
+strategy:
+  type: pipeline
+  stages:
+    - "Gather credible sources and record their URLs"
+    - "Extract key claims, each tied to a source"
+    - "Adversarially verify the load-bearing claims"
+    - "Draft a structured, cited deliverable at research/output.md"
+    - "Review against the rubric and fix gaps"
+
+runner:
+  backend: cli
+  model: claude-opus-4-8
+  fallback_model: claude-sonnet-4-6
+  permission_mode: acceptEdits
+  allowed_tools:
+    - Read
+    - Write
+    - Edit
+    - WebSearch
+    - WebFetch
+  setting_sources: [project]
+
+verifier:
+  type: llm_judge
+  rubric: |
+    The deliverable at research/output.md is DONE only if ALL hold:
+      - it directly and completely answers the configured question
+      - every load-bearing claim has a citation to a real source
+      - it is well-structured (sections, clear takeaways) and free of obvious gaps
+  judge_model: claude-haiku-4-5-20251001
+  judge_budget_usd: 0.10
+
+guardrails:
+  max_iterations: 12
+  budget:
+    usd_ceiling: 8.00
+  no_progress:
+    ticks: 3
+    volatile_paths: ["research/.cache/"]
+
+state:
+  git:
+    enabled: true
+    branch: automated/research-pipeline
+    state_path: .automated/research-pipeline

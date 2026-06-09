@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "automated"
+version = "0.1.0"
+description = "Agentic loop automation framework — build the loop, not the prompt."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+sdk = ["claude-agent-sdk>=0.1.0"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+automated = "automated.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["automated*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

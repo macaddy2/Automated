@@ -1,0 +1,13 @@
+# Local (non-committed) loop working state. Canonical state lives under .automated/<loop>/
+state/
+*.lock
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+venv/
