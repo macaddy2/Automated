@@ -1,0 +1,39 @@
+name: recurring-poller
+description: Cron-like watcher — check a surface on an interval and act only when needed.
+
+goal: |
+  Every interval, check the things I care about (open PRs needing review, failing scheduled
+  deploys, urgent inbox items) and take the appropriate action. If nothing needs doing, idle —
+  never invent work. Summarize anything notable in your note.
+
+strategy:
+  type: interval_poller
+  interval: 10m
+
+runner:
+  backend: cli
+  model: claude-sonnet-4-6
+  permission_mode: dontAsk
+  allowed_tools:
+    - Read
+    - "mcp__github__*"
+  mcp_servers: [github]
+  setting_sources: [project]
+
+verifier:
+  type: shell
+  # Exit 0 == nothing actionable right now. A poller never stops on "done"; it keeps watching.
+  command: "true"
+  success_exit_code: 0
+
+guardrails:
+  max_iterations: 1000
+  budget:
+    usd_ceiling: 15.00
+  no_progress:
+    ticks: 0          # disabled: idling is the expected steady state for a watcher
+
+state:
+  git:
+    enabled: false
+  dir: state/recurring-poller

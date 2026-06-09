@@ -1,0 +1,61 @@
+name: pr-babysitter
+description: Babysit open PRs — auto-fix CI, address review comments via worktree agents.
+
+goal: |
+  Keep all open pull requests I authored green and responsive. Each tick: check CI on every
+  open PR; when a build is failing, fix it (use the pr-triage skill) in an isolated worktree and
+  push; when a reviewer leaves actionable comments, address them in a worktree and push. Never
+  merge, force-push, or push to the default branch — to merge, request it via intent="merge".
+
+strategy:
+  type: orchestrator
+  interval: 5m
+  prompt_template: pr-triage
+  max_workers: 4
+
+runner:
+  backend: sdk
+  model: claude-opus-4-8
+  fallback_model: claude-sonnet-4-6
+  permission_mode: dontAsk
+  allowed_tools:
+    - Read
+    - Edit
+    - Write
+    - "Bash(git status*)"
+    - "Bash(git diff*)"
+    - "Bash(git commit*)"
+    - "Bash(git worktree*)"
+    - "Bash(git push origin HEAD)"
+    - "mcp__github__*"
+  disallowed_tools:
+    - "Bash(git push*--force*)"
+    - "Bash(git push origin main*)"
+  mcp_servers: [github]
+  setting_sources: [project]
+
+verifier:
+  type: shell
+  # "Done for now" == no PR currently needs attention. The poller keeps watching regardless.
+  command: "scripts/all_prs_green.sh"
+  success_exit_code: 0
+  signal_command: "scripts/failing_check_count.sh"
+
+guardrails:
+  max_iterations: 1000
+  budget:
+    usd_ceiling: 25.00
+  no_progress:
+    ticks: 0          # a watcher is allowed to idle indefinitely; budget is the real stop
+  human_gate:
+    "on": [merge]
+
+state:
+  git:
+    enabled: true
+    branch: automated/pr-babysitter
+    state_path: .automated/pr-babysitter
+  worktrees: true
+
+notify:
+  on_budget_hit: "log"

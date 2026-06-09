@@ -1,0 +1,49 @@
+name: autonomous-coder
+description: Drive a build/test suite back to green, fixing one root cause per tick.
+
+goal: |
+  Make the project's test suite pass. Each tick, run the tests, diagnose the most important
+  failure, apply the smallest correct fix (use the build-fix skill), and re-verify. Do not
+  weaken or delete tests to make them pass. Stop when the full suite is green.
+
+strategy:
+  type: continuous_work
+  prompt_template: build-fix
+
+runner:
+  backend: cli
+  model: claude-opus-4-8
+  fallback_model: claude-sonnet-4-6
+  permission_mode: dontAsk
+  allowed_tools:
+    - Read
+    - Edit
+    - Write
+    - "Bash(make test*)"
+    - "Bash(pytest*)"
+    - "Bash(npm test*)"
+    - "Bash(git status*)"
+    - "Bash(git diff*)"
+  setting_sources: [project]
+
+verifier:
+  type: shell
+  command: "make test"
+  success_exit_code: 0
+  # Emit the count of failing tests so no-progress can see 3 -> 2 -> 1 across ticks.
+  signal_command: "make test 2>&1 | grep -cE 'FAIL|FAILED' || true"
+
+guardrails:
+  max_iterations: 40
+  budget:
+    usd_ceiling: 10.00
+  no_progress:
+    ticks: 3
+    volatile_paths: ["logs/", "*.log", "*.tmp"]
+
+state:
+  git:
+    enabled: true
+    branch: automated/autonomous-coder
+    state_path: .automated/autonomous-coder
+  worktrees: false
